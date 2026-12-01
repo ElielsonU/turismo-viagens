@@ -383,8 +383,11 @@ projeto-lp/
 ├── README.md
 ├── .gitignore
 ├── docs/
-│   ├── diagrama_classes.puml
-│   └── diagrama_classes.png
+│   ├── diagrama_dominio.puml   diagrama do domínio (avaliado)
+│   ├── diagrama_dominio.png
+│   ├── diagrama_classes.puml   diagrama completo
+│   ├── diagrama_classes.png
+│   └── gerar-diagrama.sh
 ├── dados/                              ← criado e mantido em runtime
 ├── scripts/
 │   └── run.sh
