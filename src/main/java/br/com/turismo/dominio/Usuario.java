@@ -92,10 +92,6 @@ public abstract class Usuario {
         return senha;
     }
 
-    public void setSenha(String senha) {
-        this.senha = senha;
-    }
-
     public boolean isAtivo() {
         return ativo;
     }

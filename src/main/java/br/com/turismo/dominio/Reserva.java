@@ -45,8 +45,15 @@ public class Reserva {
     }
 
     public void registrarTransacao(String descricao, String responsavel) {
+        registrarTransacao(descricao, responsavel, status, status);
+    }
+
+    public void registrarTransacao(String descricao, String responsavel,
+                                   StatusReserva estadoAnterior, StatusReserva estadoAtual) {
         this.transacoes.add(new TransacaoReserva(transacoes.size() + 1, codigo, descricao,
-                status.name(), status.name(), LocalDateTime.now(), responsavel));
+                estadoAnterior == null ? "" : estadoAnterior.name(),
+                estadoAtual == null ? "" : estadoAtual.name(),
+                LocalDateTime.now(), responsavel));
     }
 
     public void pagar() {
@@ -163,10 +170,6 @@ public class Reserva {
 
     public StatusReserva getStatus() {
         return status;
-    }
-
-    public void setStatus(StatusReserva status) {
-        this.status = status;
     }
 
     public Pagamento getPagamento() {

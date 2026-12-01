@@ -105,19 +105,28 @@ class PagamentoDinheiro {
   + troco() : double
 }
 
-abstract class PoliticaCancelamento {
-  - String nome
+interface PoliticaCancelamento {
   + calcularReembolso(double, int) : double
   + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaReembolsoIntegral {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaReembolsoParcial {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaSemReembolso {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 }
@@ -163,6 +172,7 @@ class Reserva {
   - LocalDateTime dataLimitePagamento
   + adicionarPassageiro(Passageiro) : void
   + registrarTransacao(String, String) : void
+  + registrarTransacao(String, String, StatusReserva, StatusReserva) : void
   + pagar() : void
   + cancelar() : void
   + reembolsar() : void
@@ -288,6 +298,8 @@ class Cotacao {
   + aprovar() : void
   + recusar() : void
   + converter() : void
+  + transicionarPara(StatusCotacao) : void
+  + podeTransicionarPara(StatusCotacao) : boolean
   + dentroDoOrcamento() : boolean
   + vencida(LocalDate) : boolean
   + diasAtePartida(LocalDate) : int
@@ -372,9 +384,9 @@ Pagamento <|-- PagamentoPix
 Pagamento <|-- PagamentoBoleto
 Pagamento <|-- PagamentoDinheiro
 
-PoliticaCancelamento <|-- PoliticaReembolsoIntegral
-PoliticaCancelamento <|-- PoliticaReembolsoParcial
-PoliticaCancelamento <|-- PoliticaSemReembolso
+PoliticaCancelamento <|.. PoliticaReembolsoIntegral
+PoliticaCancelamento <|.. PoliticaReembolsoParcial
+PoliticaCancelamento <|.. PoliticaSemReembolso
 
 Viagem "1" --> "1" Destino : destino
 Viagem "1" --> "1" Pacote : pacote

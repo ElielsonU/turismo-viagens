@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import br.com.turismo.enums.StatusCotacao;
+import br.com.turismo.excecoes.TransicaoEstadoInvalidaException;
 
 public class Cotacao {
 
@@ -36,23 +37,52 @@ public class Cotacao {
     }
 
     public void iniciarAnalise() {
-        this.status = StatusCotacao.EM_ANALISE;
+        transicionarPara(StatusCotacao.EM_ANALISE);
     }
 
     public void enviarAoCliente() {
-        this.status = StatusCotacao.ENVIADA;
+        transicionarPara(StatusCotacao.ENVIADA);
     }
 
     public void aprovar() {
-        this.status = StatusCotacao.APROVADA;
+        transicionarPara(StatusCotacao.APROVADA);
     }
 
     public void recusar() {
-        this.status = StatusCotacao.RECUSADA;
+        transicionarPara(StatusCotacao.RECUSADA);
     }
 
     public void converter() {
-        this.status = StatusCotacao.CONVERTIDA;
+        transicionarPara(StatusCotacao.CONVERTIDA);
+    }
+
+    public void transicionarPara(StatusCotacao novoStatus) {
+        if (!podeTransicionarPara(novoStatus)) {
+            throw new TransicaoEstadoInvalidaException(
+                    "Transicao invalida de " + status + " para " + novoStatus + " na cotacao " + codigo);
+        }
+        this.status = novoStatus;
+    }
+
+    public boolean podeTransicionarPara(StatusCotacao novoStatus) {
+        if (novoStatus == null) {
+            return false;
+        }
+        switch (status) {
+            case SOLICITADA:
+                return novoStatus == StatusCotacao.EM_ANALISE
+                        || novoStatus == StatusCotacao.RECUSADA;
+            case EM_ANALISE:
+                return novoStatus == StatusCotacao.ENVIADA
+                        || novoStatus == StatusCotacao.RECUSADA;
+            case ENVIADA:
+                return novoStatus == StatusCotacao.APROVADA
+                        || novoStatus == StatusCotacao.RECUSADA;
+            case APROVADA:
+                return novoStatus == StatusCotacao.CONVERTIDA;
+            default:
+                return false;
+        }
     }
 
     public boolean dentroDoOrcamento() {
@@ -133,10 +163,6 @@ public class Cotacao {
 
     public StatusCotacao getStatus() {
         return status;
-    }
-
-    public void setStatus(StatusCotacao status) {
-        this.status = status;
     }
 
     public LocalDate getValidade() {

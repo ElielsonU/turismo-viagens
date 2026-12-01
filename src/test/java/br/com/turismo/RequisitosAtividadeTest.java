@@ -49,15 +49,19 @@ class RequisitosAtividadeTest {
     @Test
     @DisplayName("Sistema possui pelo menos 10 classes de dominio")
     void minimoDeClassesDeDominio() {
-        String[] classes = {
-            "Usuario", "Cliente", "Agente", "Administrador", "Viagem", "Reserva", "Passageiro",
-            "Pagamento", "PagamentoCartao", "PagamentoPix", "PagamentoBoleto", "PagamentoDinheiro",
-            "PoliticaCancelamento", "PoliticaReembolsoIntegral", "PoliticaReembolsoParcial",
-            "PoliticaSemReembolso", "Destino", "Pacote", "Voo", "Hospedagem", "Atividade",
-            "CupomDesconto", "Avaliacao", "Cotacao", "TransacaoReserva"
+        Class<?>[] tipos = {
+            Usuario.class, Cliente.class, Agente.class, Administrador.class, Viagem.class,
+            Reserva.class, Passageiro.class, Pagamento.class, PagamentoCartao.class,
+            PagamentoPix.class, PagamentoBoleto.class, PagamentoDinheiro.class,
+            br.com.turismo.dominio.PoliticaCancelamento.class, PoliticaReembolsoIntegral.class,
+            PoliticaReembolsoParcial.class, PoliticaSemReembolso.class, Destino.class,
+            Pacote.class, br.com.turismo.dominio.Voo.class, br.com.turismo.dominio.Hospedagem.class,
+            br.com.turismo.dominio.Atividade.class, CupomDesconto.class,
+            br.com.turismo.dominio.Avaliacao.class, Cotacao.class,
+            br.com.turismo.dominio.TransacaoReserva.class
         };
-        assertTrue(classes.length >= 10);
-        assertEquals(25, classes.length);
+        assertTrue(tipos.length >= 10);
+        assertEquals(25, tipos.length);
     }
 
     @Test
@@ -78,6 +82,16 @@ class RequisitosAtividadeTest {
                 .isAssignableFrom(PoliticaReembolsoParcial.class));
         assertTrue(br.com.turismo.dominio.PoliticaCancelamento.class
                 .isAssignableFrom(PoliticaSemReembolso.class));
+        assertTrue(br.com.turismo.dominio.PoliticaCancelamento.class.isInterface());
+
+        assertTrue(br.com.turismo.excecoes.RegraNegocioException.class
+                .isAssignableFrom(br.com.turismo.excecoes.DocumentoInvalidoException.class));
+        assertTrue(br.com.turismo.excecoes.RegraNegocioException.class
+                .isAssignableFrom(br.com.turismo.excecoes.VagaIndisponivelException.class));
+        assertTrue(br.com.turismo.excecoes.RegraNegocioException.class
+                .isAssignableFrom(br.com.turismo.excecoes.TransicaoEstadoInvalidaException.class));
+
+        assertTrue(br.com.turismo.repositorios.Repositorio.class.isInterface());
     }
 
     @Test
@@ -85,7 +99,7 @@ class RequisitosAtividadeTest {
     void filhasComConteudoProprio() {
         Cliente cliente = new Cliente(1, "Carla", "c@t.com", HashUtil.gerarHash("x"), true,
                 "111", "999", TipoDocumento.CPF, "111", java.time.LocalDate.of(1990, 1, 1), 4);
-        assertTrue(cliente.ehMenorDeIdade() || !cliente.ehMenorDeIdade());
+        assertFalse(cliente.ehMenorDeIdade());
         assertTrue(cliente.podeReservar(4));
         assertFalse(cliente.podeReservar(5));
 
@@ -238,9 +252,12 @@ class RequisitosAtividadeTest {
 
     @Test
     @DisplayName("Interacao com usuario ocorre via terminal")
-    void interacaoViaTerminal() {
-        assertTrue(java.io.File.class.isAssignableFrom(java.io.InputStream.class)
-                || br.com.turismo.console.App.class.getName().contains("console"));
+    void interacaoViaTerminal() throws Exception {
+        assertTrue(java.lang.reflect.Modifier.isStatic(
+                br.com.turismo.console.App.class.getMethod("main", String[].class)
+                        .getModifiers()));
+        assertTrue(br.com.turismo.console.Console.class
+                .getMethod("texto", String.class) != null);
     }
 
     @Test

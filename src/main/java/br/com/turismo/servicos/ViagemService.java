@@ -17,10 +17,17 @@ public class ViagemService {
 
     private final Armazenamento armazenamento;
     private final AutenticacaoService autenticacao;
+    private final ReservaService reservaService;
 
     public ViagemService(Armazenamento armazenamento, AutenticacaoService autenticacao) {
+        this(armazenamento, autenticacao, new ReservaService(armazenamento, autenticacao));
+    }
+
+    public ViagemService(Armazenamento armazenamento, AutenticacaoService autenticacao,
+                         ReservaService reservaService) {
         this.armazenamento = armazenamento;
         this.autenticacao = autenticacao;
+        this.reservaService = reservaService;
     }
 
     public void abrir(Usuario autor, Viagem viagem) {
@@ -70,13 +77,26 @@ public class ViagemService {
 
     public void cancelar(Usuario autor, Viagem viagem) {
         autenticacao.exigirPermissao(autor, Acao.GERIR_VIAGENS);
+        List<Reserva> reservas = reservasDa(viagem);
         viagem.cancelar();
-        for (Reserva reserva : reservasDa(viagem)) {
-            if (reserva.getStatus() == StatusReserva.PENDENTE_PAGAMENTO) {
+        for (Reserva reserva : reservas) {
+            StatusReserva statusOriginal = reserva.getStatus();
+            boolean vagaJaLiberada = statusOriginal == StatusReserva.CANCELADA
+                    || statusOriginal == StatusReserva.REEMBOLSADA
+                    || statusOriginal == StatusReserva.EXPIRADA;
+
+            if (statusOriginal == StatusReserva.PENDENTE_PAGAMENTO) {
                 reserva.expirar();
-                reserva.registrarTransacao("Viagem cancelada", autor.getNome());
+                reserva.registrarTransacao("Viagem cancelada", autor.getNome(),
+                        statusOriginal, reserva.getStatus());
+            } else if (statusOriginal == StatusReserva.PAGA) {
+                reserva.registrarTransacao("Viagem cancelada; reserva paga aguardando reembolso",
+                        autor.getNome(), statusOriginal, statusOriginal);
             }
-            viagem.liberarVaga(reserva.getQuantidade());
+
+            if (!vagaJaLiberada) {
+                viagem.liberarVaga(reserva.getQuantidade());
+            }
         }
     }
 
@@ -85,9 +105,16 @@ public class ViagemService {
         if (!novoRetorno.isAfter(novaPartida)) {
             throw new RegraNegocioException("A data de retorno deve ser posterior a partida");
         }
+
+        List<Reserva> reservas = reservasDa(viagem);
+        for (Reserva reserva : reservas) {
+            reservaService.validarDocumentos(reserva.getPassageiros(), viagem.getDestino(), novoRetorno);
+        }
+
         viagem.reagendar(novaPartida, novoRetorno);
-        for (Reserva reserva : reservasDa(viagem)) {
-            reserva.registrarTransacao("Viagem reagendada para " + novaPartida, autor.getNome());
+        for (Reserva reserva : reservas) {
+            reserva.registrarTransacao("Viagem reagendada para " + novaPartida, autor.getNome(),
+                    reserva.getStatus(), reserva.getStatus());
         }
     }
 

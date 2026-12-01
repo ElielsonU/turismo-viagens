@@ -8,6 +8,7 @@ import br.com.turismo.dominio.Administrador;
 import br.com.turismo.dominio.Agente;
 import br.com.turismo.dominio.Cliente;
 import br.com.turismo.dominio.CupomDesconto;
+import br.com.turismo.dominio.Destino;
 import br.com.turismo.dominio.Pagamento;
 import br.com.turismo.dominio.Passageiro;
 import br.com.turismo.dominio.PoliticaCancelamento;
@@ -21,6 +22,7 @@ import br.com.turismo.enums.Acao;
 import br.com.turismo.enums.StatusPagamento;
 import br.com.turismo.enums.StatusReserva;
 import br.com.turismo.excecoes.DocumentoInvalidoException;
+import br.com.turismo.excecoes.OperacaoNaoPermitidaException;
 import br.com.turismo.excecoes.RegraNegocioException;
 import br.com.turismo.excecoes.RegistroNaoEncontradoException;
 import br.com.turismo.excecoes.VagaIndisponivelException;
@@ -42,6 +44,10 @@ public class ReservaService {
                                 List<Passageiro> passageiros, CupomDesconto cupom,
                                 Agente agente, Administrador aprovador) {
         autenticacao.exigirPermissao(autor, Acao.CRIAR_RESERVA);
+        if (autor instanceof Cliente logado && logado.getId() != cliente.getId()) {
+            throw new OperacaoNaoPermitidaException(
+                    "Um cliente so pode criar reservas para si mesmo");
+        }
 
         if (!viagem.estaVendendo()) {
             throw new RegraNegocioException(
@@ -91,19 +97,21 @@ public class ReservaService {
             armazenamento.getPassageiros().adicionar(passageiro);
         }
 
-        reserva.registrarTransacao("Reserva criada", autor.getNome());
+        reserva.registrarTransacao("Reserva criada", autor.getNome(), null, reserva.getStatus());
         armazenamento.getReservas().adicionar(reserva);
         return reserva;
     }
 
     public Reserva registrarPagamento(Usuario autor, Reserva reserva, Pagamento pagamento) {
         autenticacao.exigirPermissao(autor, Acao.REGISTRAR_PAGAMENTO);
+        exigirDonoDaReserva(autor, reserva);
 
         if (reserva.getStatus() != StatusReserva.PENDENTE_PAGAMENTO) {
             throw new RegraNegocioException(
                     "A reserva " + reserva.getCodigo() + " nao esta pendente de pagamento");
         }
 
+        StatusReserva anterior = reserva.getStatus();
         pagamento.setValor(reserva.getValorTotal());
         pagamento.processar();
 
@@ -114,12 +122,14 @@ public class ReservaService {
         armazenamento.getPagamentos().adicionar(pagamento);
         reserva.registrarPagamento(pagamento);
         reserva.pagar();
-        reserva.registrarTransacao("Pagamento aprovado via " + pagamento.forma(), autor.getNome());
+        reserva.registrarTransacao("Pagamento aprovado via " + pagamento.forma(), autor.getNome(),
+                anterior, reserva.getStatus());
         return reserva;
     }
 
     public double cancelar(Usuario autor, Reserva reserva) {
         autenticacao.exigirPermissao(autor, Acao.CANCELAR_RESERVA);
+        exigirDonoDaReserva(autor, reserva);
 
         if (reserva.getStatus() == StatusReserva.CANCELADA
                 || reserva.getStatus() == StatusReserva.REEMBOLSADA
@@ -127,6 +137,7 @@ public class ReservaService {
             throw new RegraNegocioException("A reserva " + reserva.getCodigo() + " ja esta encerrada");
         }
 
+        StatusReserva anterior = reserva.getStatus();
         PoliticaCancelamento politica = politicaPara(reserva);
         double reembolso = reserva.valorReembolso(politica, LocalDate.now());
 
@@ -145,20 +156,38 @@ public class ReservaService {
         }
 
         reserva.registrarTransacao(
-                "Cancelada com " + politica.getNome() + ", reembolso de " + reembolso, autor.getNome());
+                "Cancelada com " + politica.getNome() + ", reembolso de " + reembolso,
+                autor.getNome(), anterior, reserva.getStatus());
         return reembolso;
+    }
+
+    public int expirarReservasPendentes(Usuario autor) {
+        autenticacao.exigirPermissao(autor, Acao.GERIR_VIAGENS);
+        return expirarReservasPendentes();
     }
 
     public int expirarReservasPendentes() {
         int expiradas = 0;
         LocalDateTime agora = LocalDateTime.now();
         for (Reserva reserva : armazenamento.getReservas().todos()) {
-            if (reserva.expirada(agora)) {
-                reserva.expirar();
-                reserva.getViagem().liberarVaga(reserva.getQuantidade());
-                reserva.registrarTransacao("Reserva expirada por falta de pagamento", "Sistema");
-                expiradas++;
+            if (!reserva.expirada(agora)) {
+                continue;
             }
+            if (reserva.getPagamento() != null && reserva.getPagamento().aprovado()) {
+                if (reserva.getStatus() == StatusReserva.PENDENTE_PAGAMENTO) {
+                    StatusReserva anterior = reserva.getStatus();
+                    reserva.pagar();
+                    reserva.registrarTransacao("Pagamento aprovado recuperado na inicializacao",
+                            "Sistema", anterior, reserva.getStatus());
+                }
+                continue;
+            }
+            StatusReserva anterior = reserva.getStatus();
+            reserva.expirar();
+            reserva.getViagem().liberarVaga(reserva.getQuantidade());
+            reserva.registrarTransacao("Reserva expirada por falta de pagamento", "Sistema",
+                    anterior, reserva.getStatus());
+            expiradas++;
         }
         return expiradas;
     }
@@ -194,16 +223,27 @@ public class ReservaService {
     }
 
     public void validarDocumentos(List<Passageiro> passageiros, Viagem viagem) {
-        if (!viagem.getDestino().isInternacional()) {
+        validarDocumentos(passageiros, viagem.getDestino(), viagem.getDataRetorno());
+    }
+
+    public void validarDocumentos(List<Passageiro> passageiros, Destino destino, LocalDate dataRetorno) {
+        if (!destino.isInternacional()) {
             return;
         }
-        LocalDate limite = viagem.getDataRetorno().plusMonths(6);
+        LocalDate limite = dataRetorno.plusMonths(6);
         for (Passageiro passageiro : passageiros) {
             if (!passageiro.documentoValidoAte(limite)) {
                 throw new DocumentoInvalidoException(
                         "Documento de " + passageiro.getNome() + " deve ser valido ate " + limite
                                 + " para destino internacional");
             }
+        }
+    }
+
+    private void exigirDonoDaReserva(Usuario autor, Reserva reserva) {
+        if (autor instanceof Cliente logado && reserva.getCliente().getId() != logado.getId()) {
+            throw new OperacaoNaoPermitidaException(
+                    "Um cliente so pode movimentar as proprias reservas");
         }
     }
 

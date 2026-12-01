@@ -204,10 +204,6 @@ public class Viagem {
         return estado;
     }
 
-    public void setEstado(EstadoViagem estado) {
-        this.estado = estado;
-    }
-
     public Integer getAgenteResponsavelId() {
         return agenteResponsavelId;
     }

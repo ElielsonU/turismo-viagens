@@ -57,8 +57,8 @@ public class App {
         this.armazenamento = armazenamento;
         this.autenticacaoService = new AutenticacaoService(armazenamento);
         this.cadastroService = new CadastroService(armazenamento, autenticacaoService);
-        this.viagemService = new ViagemService(armazenamento, autenticacaoService);
         this.reservaService = new ReservaService(armazenamento, autenticacaoService);
+        this.viagemService = new ViagemService(armazenamento, autenticacaoService, reservaService);
         this.relatorioService = new RelatorioService(armazenamento, autenticacaoService);
         this.cotacaoService = new CotacaoService(armazenamento, autenticacaoService, cadastroService);
     }
@@ -88,6 +88,12 @@ public class App {
     public void executar() {
         console.titulo("TURISMOVIAGENS - Sistema de Gestao de Viagens");
         System.out.println("Agencia de viagens com controle de vagas, cotacoes, pagamentos e reembolsos.");
+
+        int expiradas = reservaService.expirarReservasPendentes();
+        if (expiradas > 0) {
+            console.sucesso(expiradas + " reserva(s) pendente(s) expirada(s) por falta de pagamento.");
+            persistir();
+        }
 
         while (true) {
             try {
@@ -145,30 +151,30 @@ public class App {
         while (usuarioAtual != null) {
             console.titulo("Menu do Administrador - " + usuarioAtual.getNome());
             System.out.println("1. Gerenciar usuarios");
-            System.out.println("2. Cadastrar destino");
-            System.out.println("3. Cadastrar pacote");
-            System.out.println("4. Cadastrar viagem");
-            System.out.println("5. Cadastrar cupom de desconto");
-            System.out.println("6. Consultar viagens");
-            System.out.println("7. Consultar reservas");
-            System.out.println("8. Consultar cotacoes");
-            System.out.println("9. Relatorios");
-            System.out.println("10. Aprovar venda acima da alcada");
+            System.out.println("2. Gerenciar destinos");
+            System.out.println("3. Gerenciar pacotes");
+            System.out.println("4. Gerenciar viagens");
+            System.out.println("5. Gerenciar cupons");
+            System.out.println("6. Consultar reservas");
+            System.out.println("7. Consultar cotacoes");
+            System.out.println("8. Relatorios");
+            System.out.println("9. Aprovar venda acima da alcada");
+            System.out.println("10. Processar reservas expiradas");
             System.out.println("0. Sair (logout)");
 
             int opcao = console.inteiro("Opcao: ", 0, 10);
             try {
                 switch (opcao) {
                     case 1 -> menuUsuarios();
-                    case 2 -> cadastrarDestino();
-                    case 3 -> cadastrarPacote();
-                    case 4 -> cadastrarViagem();
-                    case 5 -> cadastrarCupom();
-                    case 6 -> listarViagens();
-                    case 7 -> listarReservas();
-                    case 8 -> listarCotacoes();
-                    case 9 -> relatorios();
-                    case 10 -> aprovarVendaAcimaAlcada();
+                    case 2 -> menuDestinos();
+                    case 3 -> menuPacotes();
+                    case 4 -> menuViagens();
+                    case 5 -> menuCupons();
+                    case 6 -> listarReservas();
+                    case 7 -> listarCotacoes();
+                    case 8 -> relatorios();
+                    case 9 -> aprovarVendaAcimaAlcada();
+                    case 10 -> processarReservasExpiradas();
                     case 0 -> logout();
                     default -> System.out.println("Opcao invalida.");
                 }
@@ -186,38 +192,52 @@ public class App {
         while (usuarioAtual != null) {
             console.titulo("Menu do Agente - " + usuarioAtual.getNome());
             System.out.println("1. Cadastrar viagem");
-            System.out.println("2. Abrir vendas de viagem");
-            System.out.println("3. Confirmar viagem");
-            System.out.println("4. Iniciar viagem");
-            System.out.println("5. Concluir viagem");
-            System.out.println("6. Cancelar viagem");
-            System.out.println("7. Reagendar viagem");
-            System.out.println("8. Registrar reserva para cliente");
-            System.out.println("9. Registrar pagamento");
-            System.out.println("10. Emitir passagem");
-            System.out.println("11. Analisar cotacao");
-            System.out.println("12. Converter cotacao em viagem");
-            System.out.println("13. Consultar minhas viagens");
-            System.out.println("14. Relatorio de vendas");
+            System.out.println("2. Abrir viagem (RASCUNHO -> ABERTA)");
+            System.out.println("3. Disponibilizar vendas (ABERTA -> EM_VENDAS)");
+            System.out.println("4. Confirmar viagem");
+            System.out.println("5. Iniciar viagem");
+            System.out.println("6. Concluir viagem");
+            System.out.println("7. Cancelar viagem");
+            System.out.println("8. Reagendar viagem");
+            System.out.println("9. Registrar reserva para cliente");
+            System.out.println("10. Registrar pagamento");
+            System.out.println("11. Emitir passagem");
+            System.out.println("12. Analisar cotacao");
+            System.out.println("13. Aprovar ou recusar cotacao");
+            System.out.println("14. Converter cotacao em viagem");
+            System.out.println("15. Consultar minhas viagens");
+            System.out.println("16. Relatorio de vendas");
+            System.out.println("17. Processar reservas expiradas");
+            System.out.println("18. Gerenciar destinos");
+            System.out.println("19. Gerenciar pacotes");
+            System.out.println("20. Gerenciar cupons");
+            System.out.println("21. Gerenciar viagens (alterar/excluir)");
             System.out.println("0. Sair (logout)");
 
-            int opcao = console.inteiro("Opcao: ", 0, 14);
+            int opcao = console.inteiro("Opcao: ", 0, 21);
             try {
                 switch (opcao) {
                     case 1 -> cadastrarViagem();
                     case 2 -> transicionarViagem("abrir", "Abertura");
-                    case 3 -> confirmarViagem();
-                    case 4 -> iniciarViagem();
-                    case 5 -> concluirViagem();
-                    case 6 -> cancelarViagem();
-                    case 7 -> reagendarViagem();
-                    case 8 -> registrarReserva();
-                    case 9 -> registrarPagamento();
-                    case 10 -> emitirPassagem();
-                    case 11 -> analisarCotacao();
-                    case 12 -> converterCotacao();
-                    case 13 -> listarMinhasViagens();
-                    case 14 -> relatorios();
+                    case 3 -> disponibilizarVendas();
+                    case 4 -> confirmarViagem();
+                    case 5 -> iniciarViagem();
+                    case 6 -> concluirViagem();
+                    case 7 -> cancelarViagem();
+                    case 8 -> reagendarViagem();
+                    case 9 -> registrarReserva();
+                    case 10 -> registrarPagamento();
+                    case 11 -> emitirPassagem();
+                    case 12 -> analisarCotacao();
+                    case 13 -> aprovarOuRecusarCotacao();
+                    case 14 -> converterCotacao();
+                    case 15 -> listarMinhasViagens();
+                    case 16 -> relatorios();
+                    case 17 -> processarReservasExpiradas();
+                    case 18 -> menuDestinos();
+                    case 19 -> menuPacotes();
+                    case 20 -> menuCupons();
+                    case 21 -> menuViagens();
                     case 0 -> logout();
                     default -> System.out.println("Opcao invalida.");
                 }
@@ -275,9 +295,13 @@ public class App {
         System.out.println();
         System.out.println("1. Cadastrar cliente");
         System.out.println("2. Cadastrar agente");
-        System.out.println("3. Desativar usuario");
-        System.out.println("4. Ativar usuario");
-        int opcao = console.inteiro("Opcao: ", 1, 4);
+        System.out.println("3. Cadastrar administrador");
+        System.out.println("4. Alterar dados de usuario");
+        System.out.println("5. Desativar usuario");
+        System.out.println("6. Ativar usuario");
+        System.out.println("7. Excluir usuario");
+        System.out.println("0. Voltar");
+        int opcao = console.inteiro("Opcao: ", 0, 7);
 
         switch (opcao) {
             case 1 -> {
@@ -289,7 +313,7 @@ public class App {
                 LeitorData helper = new LeitorData();
                 LocalDate dataNascimento = helper.ler(console, "Data de nascimento (AAAA-MM-DD): ");
                 int limite = console.inteiro("Limite de reservas porvez: ", 1, 20);
-                Cliente cliente = new Cliente(cadastroService.listarUsuarios().size() + 1, nome, email,
+                Cliente cliente = new Cliente(proximoIdUsuarios(), nome, email,
                         senha, true, cpf, telefone, TipoDocumento.CPF, cpf,
                         dataNascimento, limite);
                 cadastroService.cadastrarCliente(usuarioAtual, cliente);
@@ -302,21 +326,257 @@ public class App {
                 String matricula = console.texto("Matricula: ");
                 double comissao = console.decimal("Percentual de comissao: ", 0);
                 double limite = console.decimal("Alcada de venda (R$): ", 0);
-                Agente agente = new Agente(cadastroService.listarUsuarios().size() + 1, nome, email,
+                Agente agente = new Agente(proximoIdUsuarios(), nome, email,
                         senha, true, matricula, comissao, LocalDate.now(), limite);
                 cadastroService.cadastrarAgente(usuarioAtual, agente);
                 console.sucesso("Agente cadastrado com sucesso.");
             }
             case 3 -> {
+                String nome = console.texto("Nome: ");
+                String email = console.texto("E-mail: ");
+                String senha = console.texto("Senha: ");
+                String codigo = console.texto("Codigo interno: ");
+                int nivel = console.inteiro("Nivel de acesso (1-5): ", 1, 5);
+                Administrador admin = new Administrador(proximoIdUsuarios(),
+                        nome, email, senha, true, codigo, nivel);
+                cadastroService.cadastrarAdministrador(usuarioAtual, admin);
+                console.sucesso("Administrador cadastrado com sucesso.");
+            }
+            case 4 -> {
+                int id = console.inteiro("ID do usuario: ");
+                Usuario alvo = cadastroService.buscarUsuario(id);
+                String nome = textoOuAtual("Nome", alvo.getNome());
+                String email = textoOuAtual("E-mail", alvo.getEmail());
+                cadastroService.alterarUsuario(usuarioAtual, id, nome, email);
+                console.sucesso("Dados do usuario atualizados.");
+            }
+            case 5 -> {
                 int id = console.inteiro("ID do usuario: ");
                 cadastroService.desativarUsuario(usuarioAtual, id);
                 console.sucesso("Usuario desativado.");
             }
-            default -> {
+            case 6 -> {
                 int id = console.inteiro("ID do usuario: ");
                 cadastroService.ativarUsuario(usuarioAtual, id);
                 console.sucesso("Usuario ativado.");
             }
+            case 7 -> {
+                int id = console.inteiro("ID do usuario: ");
+                if (console.confirma("Confirma a exclusao do usuario " + id + "?")) {
+                    cadastroService.excluirUsuario(usuarioAtual, id);
+                    console.sucesso("Usuario excluido.");
+                }
+            }
+            default -> {
+                // voltar
+            }
+        }
+    }
+
+    private void menuDestinos() {
+        while (true) {
+            console.titulo("Gerenciar destinos");
+            System.out.println("1. Cadastrar destino");
+            System.out.println("2. Alterar destino");
+            System.out.println("3. Excluir destino");
+            System.out.println("4. Listar destinos");
+            System.out.println("0. Voltar");
+            int opcao = console.inteiro("Opcao: ", 0, 4);
+            try {
+                switch (opcao) {
+                    case 1 -> cadastrarDestino();
+                    case 2 -> alterarDestino();
+                    case 3 -> excluirDestino();
+                    case 4 -> listarDestinosCadastrados();
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opcao invalida.");
+                }
+            } catch (RegraNegocioException e) {
+                console.erro(e);
+            }
+            if (opcao != 0) {
+                persistir();
+                console.pausar();
+            }
+        }
+    }
+
+    private void alterarDestino() {
+        listarDestinosCadastrados();
+        int id = console.inteiro("ID do destino: ");
+        Destino atual = destinoPorId(id);
+        String nome = textoOuAtual("Nome", atual.getNome());
+        String pais = textoOuAtual("Pais", atual.getPais());
+        String estado = textoOuAtual("Estado", atual.getEstado());
+        boolean internacional = confirmaOuAtual("Destino internacional?", atual.isInternacional());
+        boolean visto = confirmaOuAtual("Exige visto?", atual.isExigirVisto());
+        boolean alerta = confirmaOuAtual("Possui alerta de seguranca?", atual.isAlertaSeguranca());
+        String descricao = textoOuAtual("Descricao", atual.getDescricao());
+        Destino dados = new Destino(id, nome, pais, estado, internacional, visto, alerta, descricao);
+        cadastroService.alterarDestino(usuarioAtual, dados);
+        console.sucesso("Destino atualizado.");
+    }
+
+    private void excluirDestino() {
+        listarDestinosCadastrados();
+        int id = console.inteiro("ID do destino: ");
+        if (console.confirma("Confirma a exclusao do destino " + id + "?")) {
+            cadastroService.excluirDestino(usuarioAtual, id);
+            console.sucesso("Destino excluido.");
+        }
+    }
+
+    private void menuPacotes() {
+        while (true) {
+            console.titulo("Gerenciar pacotes");
+            System.out.println("1. Cadastrar pacote");
+            System.out.println("2. Alterar pacote");
+            System.out.println("3. Excluir pacote");
+            System.out.println("4. Listar pacotes");
+            System.out.println("0. Voltar");
+            int opcao = console.inteiro("Opcao: ", 0, 4);
+            try {
+                switch (opcao) {
+                    case 1 -> cadastrarPacote();
+                    case 2 -> alterarPacote();
+                    case 3 -> excluirPacote();
+                    case 4 -> listarPacotesCadastrados();
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opcao invalida.");
+                }
+            } catch (RegraNegocioException e) {
+                console.erro(e);
+            }
+            if (opcao != 0) {
+                persistir();
+                console.pausar();
+            }
+        }
+    }
+
+    private void alterarPacote() {
+        listarPacotesCadastrados();
+        int id = console.inteiro("ID do pacote: ");
+        Pacote atual = pacotePorId(id);
+        String nome = textoOuAtual("Nome", atual.getNome());
+        String descricao = textoOuAtual("Descricao", atual.getDescricao());
+        int dias = inteiroOuAtual("Numero de dias", atual.getDias(), 1, 60);
+        double preco = decimalOuAtual("Preco base (R$)", atual.getPrecoBase(), 0.01);
+        boolean seguro = confirmaOuAtual("Inclui seguro viagem?", atual.isSeguroViagem());
+        Pacote dados = new Pacote(id, nome, descricao, preco, dias, seguro);
+        cadastroService.alterarPacote(usuarioAtual, dados);
+        console.sucesso("Pacote atualizado.");
+    }
+
+    private void excluirPacote() {
+        listarPacotesCadastrados();
+        int id = console.inteiro("ID do pacote: ");
+        if (console.confirma("Confirma a exclusao do pacote " + id + "?")) {
+            cadastroService.excluirPacote(usuarioAtual, id);
+            console.sucesso("Pacote excluido.");
+        }
+    }
+
+    private void menuViagens() {
+        while (true) {
+            console.titulo("Gerenciar viagens");
+            System.out.println("1. Cadastrar viagem");
+            System.out.println("2. Alterar viagem");
+            System.out.println("3. Excluir viagem");
+            System.out.println("4. Listar viagens");
+            System.out.println("0. Voltar");
+            int opcao = console.inteiro("Opcao: ", 0, 4);
+            try {
+                switch (opcao) {
+                    case 1 -> cadastrarViagem();
+                    case 2 -> alterarViagem();
+                    case 3 -> excluirViagem();
+                    case 4 -> listarViagens();
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opcao invalida.");
+                }
+            } catch (RegraNegocioException e) {
+                console.erro(e);
+            }
+            if (opcao != 0) {
+                persistir();
+                console.pausar();
+            }
+        }
+    }
+
+    private void alterarViagem() {
+        listarViagens();
+        String codigo = console.texto("Codigo da viagem: ");
+        Viagem atual = viagemService.buscarPorCodigo(codigo);
+        String titulo = textoOuAtual("Titulo", atual.getTitulo());
+        double preco = decimalOuAtual("Preco base por pessoa (R$)", atual.getPrecoBase(), 0.01);
+        int capacidade = inteiroOuAtual("Capacidade", atual.getCapacidade(), 1, 500);
+        String observacoes = textoOuAtual("Observacoes", atual.getObservacoes());
+        cadastroService.alterarViagem(usuarioAtual, codigo, titulo, preco, capacidade, observacoes);
+        console.sucesso("Viagem atualizada.");
+    }
+
+    private void excluirViagem() {
+        listarViagens();
+        String codigo = console.texto("Codigo da viagem: ");
+        if (console.confirma("Confirma a exclusao da viagem " + codigo + "?")) {
+            cadastroService.excluirViagem(usuarioAtual, codigo);
+            console.sucesso("Viagem excluida.");
+        }
+    }
+
+    private void menuCupons() {
+        while (true) {
+            console.titulo("Gerenciar cupons");
+            System.out.println("1. Cadastrar cupom");
+            System.out.println("2. Excluir cupom");
+            System.out.println("3. Listar cupons");
+            System.out.println("0. Voltar");
+            int opcao = console.inteiro("Opcao: ", 0, 3);
+            try {
+                switch (opcao) {
+                    case 1 -> cadastrarCupom();
+                    case 2 -> excluirCupom();
+                    case 3 -> listarCupons();
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opcao invalida.");
+                }
+            } catch (RegraNegocioException e) {
+                console.erro(e);
+            }
+            if (opcao != 0) {
+                persistir();
+                console.pausar();
+            }
+        }
+    }
+
+    private void excluirCupom() {
+        listarCupons();
+        String codigo = console.texto("Codigo do cupom: ");
+        if (console.confirma("Confirma a exclusao do cupom " + codigo + "?")) {
+            cadastroService.excluirCupom(usuarioAtual, codigo);
+            console.sucesso("Cupom excluido.");
+        }
+    }
+
+    private void listarCupons() {
+        console.titulo("Cupons cadastrados");
+        for (CupomDesconto cupom : armazenamento.getCupons().todos()) {
+            System.out.println(cupom.getCodigo() + " | " + cupom.getTipo()
+                    + " | valor " + cupom.getValor()
+                    + " | minimo " + cupom.getValorMinimo()
+                    + " | ate " + cupom.getValidoAte()
+                    + " | ativo=" + cupom.isAtivo());
         }
     }
 
@@ -328,7 +588,7 @@ public class App {
         boolean visto = console.confirma("Exige visto?");
         boolean alerta = console.confirma("Possui alerta de seguranca?");
         String descricao = console.texto("Descricao: ");
-        Destino destino = new Destino(armazenamento.getDestinos().quantidade() + 1, nome, pais, estado,
+        Destino destino = new Destino(proximoIdDestinos(), nome, pais, estado,
                 internacional, visto, alerta, descricao);
         cadastroService.cadastrarDestino(usuarioAtual, destino);
         console.sucesso("Destino cadastrado.");
@@ -340,7 +600,7 @@ public class App {
         int dias = console.inteiro("Numero de dias: ", 1, 60);
         double preco = console.decimal("Preco base (R$): ", 0);
         boolean seguro = console.confirma("Inclui seguro viagem?");
-        Pacote pacote = new Pacote(armazenamento.getPacotes().quantidade() + 1, nome, descricao, preco, dias, seguro);
+        Pacote pacote = new Pacote(proximoIdPacotes(), nome, descricao, preco, dias, seguro);
         cadastroService.cadastrarPacote(usuarioAtual, pacote);
         console.sucesso("Pacote cadastrado.");
     }
@@ -353,7 +613,7 @@ public class App {
         listarDestinosCadastrados();
         System.out.println();
 
-        String codigo = "V-" + String.format("%03d", armazenamento.getViagens().quantidade() + 1);
+        String codigo = proximoCodigoViagem();
         String titulo = console.texto("Titulo da viagem: ");
         int destinoId = console.inteiro("ID do destino: ");
         int pacoteId = console.inteiro("ID do pacote: ");
@@ -403,6 +663,37 @@ public class App {
         console.sucesso(rotulo + " realizada na viagem " + viagem.getCodigo());
     }
 
+    private void disponibilizarVendas() {
+        String codigo = console.texto("Codigo da viagem: ");
+        Viagem viagem = viagemService.buscarPorCodigo(codigo);
+        viagemService.disponibilizarVendas(usuarioAtual, viagem);
+        console.sucesso("Vendas disponibilizadas na viagem " + viagem.getCodigo() + ".");
+    }
+
+    private void aprovarOuRecusarCotacao() {
+        listarCotacoes();
+        String codigo = console.texto("Codigo da cotacao: ");
+        System.out.println("1. Aprovar");
+        System.out.println("2. Recusar");
+        int opcao = console.inteiro("Opcao: ", 1, 2);
+        if (opcao == 1) {
+            cadastroService.aprovarCotacao(usuarioAtual, codigo);
+            console.sucesso("Cotacao " + codigo + " aprovada.");
+        } else {
+            cadastroService.recusarCotacao(usuarioAtual, codigo);
+            console.sucesso("Cotacao " + codigo + " recusada.");
+        }
+    }
+
+    private void processarReservasExpiradas() {
+        int expiradas = reservaService.expirarReservasPendentes(usuarioAtual);
+        if (expiradas == 0) {
+            console.sucesso("Nenhuma reserva pendente vencida.");
+        } else {
+            console.sucesso(expiradas + " reserva(s) expirada(s) e vaga(s) liberada(s).");
+        }
+    }
+
     private void confirmarViagem() {
         String codigo = console.texto("Codigo da viagem: ");
         Viagem viagem = viagemService.buscarPorCodigo(codigo);
@@ -445,7 +736,7 @@ public class App {
         listarViagensEmVendas();
         System.out.println();
 
-        Cliente cliente = selecionarCliente();
+        Cliente cliente = usuarioAtual instanceof Cliente c ? c : selecionarCliente();
         String codigoViagem = console.texto("Codigo da viagem: ");
         Viagem viagem = viagemService.buscarPorCodigo(codigoViagem);
 
@@ -774,5 +1065,94 @@ public class App {
             }
         }
         throw new RegraNegocioException("Pacote " + id + " nao encontrado");
+    }
+
+    private int proximoIdUsuarios() {
+        return cadastroService.listarUsuarios().stream()
+                .mapToInt(Usuario::getId)
+                .max()
+                .orElse(0) + 1;
+    }
+
+    private int proximoIdDestinos() {
+        return armazenamento.getDestinos().todos().stream()
+                .mapToInt(Destino::getId)
+                .max()
+                .orElse(0) + 1;
+    }
+
+    private int proximoIdPacotes() {
+        return armazenamento.getPacotes().todos().stream()
+                .mapToInt(Pacote::getId)
+                .max()
+                .orElse(0) + 1;
+    }
+
+    private String proximoCodigoViagem() {
+        long maior = 0;
+        for (Viagem viagem : armazenamento.getViagens().todos()) {
+            String codigo = viagem.getCodigo();
+            if (codigo != null && codigo.matches("V-\\d+")) {
+                maior = Math.max(maior, Long.parseLong(codigo.substring(2)));
+            }
+        }
+        return "V-" + String.format("%03d", maior + 1);
+    }
+
+    private String textoOuAtual(String rotulo, String atual) {
+        String valor = console.texto(rotulo + " [" + atual + "]: ");
+        return valor.isEmpty() ? atual : valor;
+    }
+
+    private int inteiroOuAtual(String rotulo, int atual, int minimo, int maximo) {
+        while (true) {
+            String valor = console.texto(rotulo + " [" + atual + "]: ");
+            if (valor.isEmpty()) {
+                return atual;
+            }
+            try {
+                int numero = Integer.parseInt(valor);
+                if (numero >= minimo && numero <= maximo) {
+                    return numero;
+                }
+            } catch (NumberFormatException e) {
+                // cai na mensagem abaixo
+            }
+            System.out.println("Informe um valor entre " + minimo + " e " + maximo + ".");
+        }
+    }
+
+    private double decimalOuAtual(String rotulo, double atual, double minimo) {
+        while (true) {
+            String valor = console.texto(rotulo + " [" + Formatador.moeda(atual) + "]: ");
+            if (valor.isEmpty()) {
+                return atual;
+            }
+            try {
+                double numero = Double.parseDouble(valor.replace(",", "."));
+                if (numero >= minimo) {
+                    return numero;
+                }
+            } catch (NumberFormatException e) {
+                // cai na mensagem abaixo
+            }
+            System.out.println("O valor deve ser maior ou igual a " + minimo + ".");
+        }
+    }
+
+    private boolean confirmaOuAtual(String rotulo, boolean atual) {
+        while (true) {
+            String valor = console.texto(rotulo + " (s/n) [" + (atual ? "s" : "n") + "]: ").toLowerCase();
+            if (valor.isEmpty()) {
+                return atual;
+            }
+            if (valor.equals("s") || valor.equals("sim") || valor.equals("y") || valor.equals("yes")) {
+                return true;
+            }
+            if (valor.equals("n") || valor.equals("nao") || valor.equals("não") || valor.equals("no")) {
+                return false;
+            }
+            System.out.println("Responda com s ou n.");
+        }
     }
 }

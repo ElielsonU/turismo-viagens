@@ -1,18 +1,14 @@
 package br.com.turismo.dominio;
 
-public abstract class PoliticaCancelamento {
+/**
+ * Estrategia de calculo de reembolso. Nao possui estado: cada implementacao
+ * representa uma politica diferente e pode ser trocada em tempo de execucao.
+ */
+public interface PoliticaCancelamento {
 
-    private final String nome;
+    double calcularReembolso(double valorTotal, int diasAtePartida);
 
-    protected PoliticaCancelamento(String nome) {
-        this.nome = nome;
-    }
+    String descricao();
 
-    public abstract double calcularReembolso(double valorTotal, int diasAtePartida);
-
-    public abstract String descricao();
-
-    public String getNome() {
-        return nome;
-    }
+    String getNome();
 }

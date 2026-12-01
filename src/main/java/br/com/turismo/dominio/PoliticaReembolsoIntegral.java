@@ -1,10 +1,6 @@
 package br.com.turismo.dominio;
 
-public class PoliticaReembolsoIntegral extends PoliticaCancelamento {
-
-    public PoliticaReembolsoIntegral() {
-        super("REEMBOLSO_INTEGRAL");
-    }
+public class PoliticaReembolsoIntegral implements PoliticaCancelamento {
 
     @Override
     public double calcularReembolso(double valorTotal, int diasAtePartida) {
@@ -17,5 +13,10 @@ public class PoliticaReembolsoIntegral extends PoliticaCancelamento {
     @Override
     public String descricao() {
         return "Reembolso integral para cancelamento com 30 dias ou mais de antecedencia";
+    }
+
+    @Override
+    public String getNome() {
+        return "REEMBOLSO_INTEGRAL";
     }
 }

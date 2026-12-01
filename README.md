@@ -59,7 +59,7 @@ Sem argumento, o sistema usa a pasta `dados/` na raiz do projeto.
 mvn test
 ```
 
-**Resultado atual:** 59 testes automatizados, todos passando.
+**Resultado atual:** 61 testes automatizados, todos passando.
 
 ### Credenciais de demonstração
 
@@ -84,7 +84,7 @@ Criadas automaticamente na primeira execução, com dados de exemplo em `dados/`
 
 *Clique na imagem para abrir em tamanho real.*
 
-Contém as **25 classes de domínio**, os **8 enums**, todas as **relações de herança, composição e associação** e as **multiplicidades** relevantes.
+Contém os **25 tipos de domínio** (24 classes + a interface `PoliticaCancelamento`), os **8 enums**, todas as **relações de herança, composição e associação** e as **multiplicidades** relevantes.
 
 ### Diagrama completo (domínio + serviços + persistência)
 
@@ -92,13 +92,13 @@ Contém as **25 classes de domínio**, os **8 enums**, todas as **relações de 
 
 *Clique na imagem para abrir em tamanho real.*
 
-Além do domínio, mostra as **6 classes de serviço**, a camada de **persistência CSV**, o **repositório genérico** e as dependências entre as camadas.
+Além do domínio, mostra as **6 classes de serviço**, a camada de **persistência CSV**, o **repositório genérico** (interface `Repositorio` + implementação `RepositorioCSV`) e as dependências entre as camadas.
 
 ### Código-fonte dos diagramas
 
 | Arquivo | Conteúdo |
 |---|---|
-| [`docs/diagrama_dominio.puml`](docs/diagrama_dominio.puml) | Diagrama do domínio (25 classes + 8 enums) |
+| [`docs/diagrama_dominio.puml`](docs/diagrama_dominio.puml) | Diagrama do domínio (25 tipos + 8 enums) |
 | [`docs/diagrama_classes.puml`](docs/diagrama_classes.puml) | Diagrama completo (domínio + serviços + persistência) |
 
 Para regerar os PNGs:
@@ -115,7 +115,7 @@ curl -sSL -o plantuml.jar https://repo1.maven.org/maven2/net/sourceforge/plantum
 
 ## Modelagem Orientada a Objetos
 
-### 25 classes de domínio
+### 25 tipos de domínio (24 classes + 1 interface)
 
 Enums, classes de serviço, controller e repositório **não** são contabilizadas como classes do domínio, conforme o enunciado.
 
@@ -133,7 +133,7 @@ Enums, classes de serviço, controller e repositório **não** são contabilizad
 | 10 | `PagamentoPix` | Chave, expiração em 30 minutos |
 | 11 | `PagamentoBoleto` | Linha digitável, vencimento, juros diário |
 | 12 | `PagamentoDinheiro` | Valor recebido, troco, parcelamento em até 3x |
-| 13 | `PoliticaCancelamento` (abstrata) | Cálculo de reembolso por faixa de dias |
+| 13 | `PoliticaCancelamento` (interface) | Contrato de cálculo de reembolso por faixa de dias |
 | 14 | `PoliticaReembolsoIntegral` | 100% com 30 dias ou mais |
 | 15 | `PoliticaReembolsoParcial` | 75% com 30 dias ou mais, 50% entre 15 e 29 dias |
 | 16 | `PoliticaSemReembolso` | Nunca devolve dinheiro, vira crédito |
@@ -149,15 +149,15 @@ Enums, classes de serviço, controller e repositório **não** são contabilizad
 
 ### Polimorfismo
 
-O enunciado exige **pelo menos 2** situações em que tipos diferentes compartilham parte do comportamento e possuem regras específicas. O sistema possui **4 hierarquias**, todas com classes próprias (nenhuma herança de biblioteca ou framework):
+O enunciado exige **pelo menos 2** situações em que tipos diferentes compartilham parte do comportamento e possuem regras específicas. O sistema possui **4 hierarquias** (3 por herança de classe e 1 por interface), todas com tipos próprios (nenhuma herança de biblioteca ou framework):
 
 **1. `Pagamento` → `PagamentoCartao`, `PagamentoPix`, `PagamentoBoleto`, `PagamentoDinheiro`**
 
 Compartilham `processar()`, `taxa()`, `forma()`, `descricao()`, `aprovado()`, `reembolsar()`. Cada filha implementa regras de negócio próprias: o cartão recusa mais de 12 parcelas e recusa valores acima de R$ 5.000 com mais de 6 parcelas; o Pix expira em 30 minutos; o boleto vence na data informada; o dinheiro aceita no máximo 3 parcelas e exige valor recebido suficiente.
 
-**2. `PoliticaCancelamento` → `PoliticaReembolsoIntegral`, `PoliticaReembolsoParcial`, `PoliticaSemReembolso`**
+**2. `PoliticaCancelamento` (interface) → `PoliticaReembolsoIntegral`, `PoliticaReembolsoParcial`, `PoliticaSemReembolso`**
 
-Compartilham `calcularReembolso(valorTotal, diasAtePartida)` e `descricao()`. Cada filha define faixas de reembolso e percentuais próprios. `ReservaService.politicaPara()` escolhe a instância correta conforme os dias até a partida — a decisão é tomada em um único lugar e as subclasses são intercambiáveis.
+Implementam o contrato `calcularReembolso(valorTotal, diasAtePartida)`, `descricao()` e `getNome()`. Cada implementação define faixas e percentuais próprios. `ReservaService.politicaPara()` escolhe a instância correta conforme os dias até a partida — a decisão é tomada em um único lugar e as implementações são intercambiáveis.
 
 **3. `Usuario` → `Cliente`, `Agente`, `Administrador`**
 
@@ -207,7 +207,7 @@ São **16 regras** com validação, estado ou comportamento dinâmico. O enuncia
 | R2 | Não é possível ultrapassar a capacidade de vagas da viagem | `Viagem.reservarVaga()` | Fluxo de reserva |
 | R3 | Viagem só é confirmada com ao menos uma reserva paga | `ViagemService.confirmar()` | Menu do agente |
 | R4 | Reserva não paga expira após 3 dias e devolve a vaga | `ReservaService.expirarReservasPendentes()`, `Reserva.expirar()` | Rotina de reservas |
-| R5 | Cancelamento usa a política conforme dias até a partida (≥30 integral, 15–29 parcial, <15 sem reembolso) | `ReservaService.politicaPara()` + subclasses de `PoliticaCancelamento` | Menu de cancelamento |
+| R5 | Cancelamento usa a política conforme dias até a partida (≥30 integral, 15–29 parcial, <15 sem reembolso) | `ReservaService.politicaPara()` + implementações de `PoliticaCancelamento` | Menu de cancelamento |
 | R6 | Cancelamento de reserva paga gera reembolso e devolve a vaga à viagem | `ReservaService.cancelar()` | Menu de cancelamento |
 | R7 | Destino internacional exige documento válido por 6 meses após o retorno | `ReservaService.validarDocumentos()`, `Passageiro.documentoValidoAte()` | Fluxo de reserva |
 | R8 | Passageiro menor de 18 exige responsável informado | `ReservaService.validarMenores()`, `Passageiro.ehMenorDeIdade()` | Fluxo de reserva |
@@ -217,7 +217,7 @@ São **16 regras** com validação, estado ou comportamento dinâmico. O enuncia
 | R12 | Cartão: até 12 parcelas, e acima de R$ 5.000 no máximo 6 parcelas; Pix expira em 30 min; boleto vence na data; dinheiro em até 3x | `PagamentoCartao.processar()`, `PagamentoPix.processar()`, `PagamentoBoleto.processar()`, `PagamentoDinheiro.processar()` | Menu de pagamento |
 | R13 | Viagem só entra em `EM_ANDAMENTO` com todas as reservas pagas | `ViagemService.iniciar()` | Menu do agente |
 | R14 | Avaliação só após viagem `CONCLUIDA` e por cliente com reserva paga | `RelatorioService.registrarAvaliacao()` | Menu do cliente |
-| R15 | Alteração de data de partida revalida cupom e recalcula o preço das reservas | `ViagemService.reagendar()` + `Viagem.reagendar()` | Menu do agente |
+| R15 | Alteração de data de partida revalida os documentos dos passageiros e registra a mudança na auditoria das reservas; o preço permanece congelado | `ViagemService.reagendar()` + `Viagem.reagendar()` | Menu do agente |
 | R16 | Viagem para destino com alerta de segurança não pode ser cadastrada | `CadastroService.cadastrarViagem()` | Cadastro de viagem |
 
 > Observação 2 do enunciado respeitada: validações de tipo de dado (CPF com 11 caracteres, formato de e-mail) **não** foram contabilizadas como regras de negócio. A validação de dados é feita por exceções, como pedido.
@@ -306,7 +306,7 @@ Os dados são gravados em **arquivos CSV** na pasta `dados/`, carregados automat
 
 - Delimitador `;` e escape no padrão RFC 4180 — campos com `;`, aspas ou quebras de linha são envolvidos em aspas e duplicados internamente. Um título como `Nordeste; Bahia` sobrevive ao ciclo de gravação e leitura (há teste cobrindo isso).
 - Datas em ISO (`2027-01-29`), o que torna os arquivos ordenáveis e legíveis.
-- **Gravação atômica:** o conteúdo é escrito em um arquivo `.tmp` e movido por `Files.move()`, de modo que uma interrupção não deixa o CSV pela metade. A versão anterior é preservada em `.bak`.
+- **Gravação atômica:** o conteúdo é escrito em um arquivo `.tmp` e movido com `Files.move(..., ATOMIC_MOVE)`, com fallback para movimentação simples quando o sistema de arquivos não suporta operação atômica. Assim, uma interrupção não deixa o CSV pela metade. A versão anterior é preservada em `.bak`.
 - **Polimorfismo na persistência:** as colunas discriminadoras `perfil` (em usuários) e `forma` (em pagamentos) reconstroem a subclasse correta na leitura.
 - Relações resolvidas por chave estrangeira (`idDestino`, `codigoViagem`, `codigoReserva`) e religadas após a carga.
 
@@ -345,8 +345,8 @@ Cinco situações no formato **situação → problema → impacto → mitigaç�
 - **Situação:** o processo é encerrado no meio da escrita de `reservas.csv`.
 - **Problema:** o arquivo fica truncado e a próxima inicialização tenta ler registros incompletos.
 - **Impacto:** perda do histórico de reservas e indisponibilidade do sistema no momento da apresentação.
-- **Mitigação:** gravação atômica — o conteúdo novo vai para `reservas.csv.tmp` e só substitui o original por `Files.move()` após a escrita completa; a versão anterior fica em `reservas.csv.bak`. Na leitura, `RepositorioCSV.carregar()` trata cada linha isoladamente e o erro aponta o arquivo e o registro problemáticos, em vez de derrubar a carga inteira.
-- **Classes:** `RepositorioCSV`, `Armazenamento`, `CsvUtil`, `PersistenciaException`.
+- **Mitigação:** gravação atômica — o conteúdo novo vai para `reservas.csv.tmp` e só substitui o original por `Files.move(..., ATOMIC_MOVE)` após a escrita completa, com fallback quando o sistema de arquivos não suporta a operação atômica; a versão anterior fica em `reservas.csv.bak`. Na leitura, `RepositorioCSV.carregar()` trata cada linha isoladamente e o erro aponta o arquivo e o registro problemáticos, em vez de derrubar a carga inteira.
+- **Classes:** `Repositorio` (interface), `RepositorioCSV`, `Armazenamento`, `CsvUtil`, `PersistenciaException`.
 
 ### 5. Alteração de preço depois da reserva
 
@@ -394,27 +394,27 @@ projeto-lp/
 └── src/
     ├── main/java/br/com/turismo/
     │   ├── console/                    App, Console, LeitorData, DadosIniciais
-    │   ├── dominio/                    25 classes de domínio
+    │   ├── dominio/                    24 classes + 1 interface de domínio
     │   ├── enums/                      8 enums
     │   ├── excecoes/                   10 exceções
     │   ├── persistencia/               Armazenamento, CsvUtil
-    │   ├── repositorios/               RepositorioCSV
+    │   ├── repositorios/               Repositorio (interface), RepositorioCSV
     │   ├── servicos/                   6 serviços
     │   └── util/                       HashUtil, Formatador
-    └── test/java/br/com/turismo/      7 classes de teste, 59 testes
+    └── test/java/br/com/turismo/      7 classes de teste, 61 testes
 ```
 
 ---
 
 ## Testes automatizados
 
-59 testes JUnit 5 cobrindo as regras de negócio e a persistência.
+61 testes JUnit 5 cobrindo as regras de negócio e a persistência.
 
 | Classe de teste | Cobertura | Testes |
 |---|---|---|
 | `ViagemTest` | Máquina de estados, transições inválidas, controle de vagas | 6 |
 | `PagamentoEPoliticaTest` | 4 formas de pagamento, 3 políticas de cancelamento | 10 |
-| `ReservaServiceTest` | Regras de reserva, cupom, documentos, alçada, autorização | 12 |
+| `ReservaServiceTest` | Regras de reserva, cupom, documentos, alçada, autorização, expiração | 14 |
 | `PersistenciaCsvTest` | Gravação, leitura, escape de campos, polimorfismo no CSV | 7 |
 | `FluxoCompletoTest` | Fluxo ponta a ponta do sistema | 8 |
 | `ConcorrenciaVagasTest` | Vendas simultâneas da última vaga sem overbooking | 3 |
@@ -425,7 +425,7 @@ projeto-lp/
 ## Decisões de modelagem
 
 - **Autorização declarativa em vez de `switch` repetido.** Cada perfil declara suas ações com `EnumSet` e `Usuario.podeExecutar()` é um método concreto único. Isso elimina a repetição do mesmo `switch` em três subclasses e mantém a lista de permissões visível em um único lugar por perfil.
-- **Herança usada só onde há comportamento de negócio.** `Pagamento` e `PoliticaCancelamento` são abstratas porque as filhas realmente mudam o comportamento. Já `Usuario` é concreta nos métodos compartilhados porque o que varia entre os perfis é o **conjunto de permissões**, um dado — não um algoritmo.
+- **Herança e interfaces usadas só onde há contrato de negócio.** `Pagamento` e `Usuario` são classes abstratas porque compartilham estado e comportamento; `PoliticaCancelamento` é interface porque define apenas o contrato de cálculo de reembolso, com três implementações intercambiáveis. `Repositorio<T>` é interface para desacoplar a aplicação da persistência CSV, cuja implementação concreta é `RepositorioCSV<T>`.
 - **Preço congelado na reserva.** Guardar valor na reserva em vez de recalcular a partir do pacote protege a consistência entre o preço vendido e o preço cobrado.
 - **Regras no serviço, invariantes na entidade.** A entidade garante o que é dela (vaga, transição, documento); o serviço coordena o que envolve várias classes (confirmar viagem exige reserva paga, cancelar viagem expira reservas e libera vagas).
 - **CSV com escape RFC 4180 em vez de biblioteca externa.** Mantém o projeto sem dependências de runtime, o que elimina risco de download na apresentação, e ainda assim trata corretamente separadores e aspas dentro dos textos.

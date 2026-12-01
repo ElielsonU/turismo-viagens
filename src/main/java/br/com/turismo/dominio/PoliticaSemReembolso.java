@@ -1,10 +1,6 @@
 package br.com.turismo.dominio;
 
-public class PoliticaSemReembolso extends PoliticaCancelamento {
-
-    public PoliticaSemReembolso() {
-        super("SEM_REEMBOLSO");
-    }
+public class PoliticaSemReembolso implements PoliticaCancelamento {
 
     @Override
     public double calcularReembolso(double valorTotal, int diasAtePartida) {
@@ -14,5 +10,10 @@ public class PoliticaSemReembolso extends PoliticaCancelamento {
     @Override
     public String descricao() {
         return "Sem reembolso em dinheiro; o valor fica como credito para proxima viagem";
+    }
+
+    @Override
+    public String getNome() {
+        return "SEM_REEMBOLSO";
     }
 }

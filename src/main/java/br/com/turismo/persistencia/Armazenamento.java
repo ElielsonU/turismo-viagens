@@ -36,24 +36,25 @@ import br.com.turismo.enums.StatusReserva;
 import br.com.turismo.enums.TipoDesconto;
 import br.com.turismo.enums.TipoDocumento;
 import br.com.turismo.excecoes.PersistenciaException;
+import br.com.turismo.repositorios.Repositorio;
 import br.com.turismo.repositorios.RepositorioCSV;
 
 public class Armazenamento {
 
-    private final RepositorioCSV<Usuario> usuarios;
-    private final RepositorioCSV<Destino> destinos;
-    private final RepositorioCSV<Pacote> pacotes;
-    private final RepositorioCSV<Voo> voos;
-    private final RepositorioCSV<Hospedagem> hospedagens;
-    private final RepositorioCSV<Atividade> atividades;
-    private final RepositorioCSV<Viagem> viagens;
-    private final RepositorioCSV<Pagamento> pagamentos;
-    private final RepositorioCSV<CupomDesconto> cupons;
-    private final RepositorioCSV<Cotacao> cotacoes;
-    private final RepositorioCSV<Reserva> reservas;
-    private final RepositorioCSV<Passageiro> passageiros;
-    private final RepositorioCSV<TransacaoReserva> transacoes;
-    private final RepositorioCSV<Avaliacao> avaliacoes;
+    private final Repositorio<Usuario> usuarios;
+    private final Repositorio<Destino> destinos;
+    private final Repositorio<Pacote> pacotes;
+    private final Repositorio<Voo> voos;
+    private final Repositorio<Hospedagem> hospedagens;
+    private final Repositorio<Atividade> atividades;
+    private final Repositorio<Viagem> viagens;
+    private final Repositorio<Pagamento> pagamentos;
+    private final Repositorio<CupomDesconto> cupons;
+    private final Repositorio<Cotacao> cotacoes;
+    private final Repositorio<Reserva> reservas;
+    private final Repositorio<Passageiro> passageiros;
+    private final Repositorio<TransacaoReserva> transacoes;
+    private final Repositorio<Avaliacao> avaliacoes;
 
     public Armazenamento(Path pasta) {
         usuarios = new RepositorioCSV<>(pasta.resolve("usuarios.csv"), this::serializarUsuario, this::desserializarUsuario);
@@ -575,59 +576,59 @@ public class Armazenamento {
         return valor == null ? "" : valor.toString();
     }
 
-    public RepositorioCSV<Usuario> getUsuarios() {
+    public Repositorio<Usuario> getUsuarios() {
         return usuarios;
     }
 
-    public RepositorioCSV<Destino> getDestinos() {
+    public Repositorio<Destino> getDestinos() {
         return destinos;
     }
 
-    public RepositorioCSV<Pacote> getPacotes() {
+    public Repositorio<Pacote> getPacotes() {
         return pacotes;
     }
 
-    public RepositorioCSV<Voo> getVoos() {
+    public Repositorio<Voo> getVoos() {
         return voos;
     }
 
-    public RepositorioCSV<Hospedagem> getHospedagens() {
+    public Repositorio<Hospedagem> getHospedagens() {
         return hospedagens;
     }
 
-    public RepositorioCSV<Atividade> getAtividades() {
+    public Repositorio<Atividade> getAtividades() {
         return atividades;
     }
 
-    public RepositorioCSV<Viagem> getViagens() {
+    public Repositorio<Viagem> getViagens() {
         return viagens;
     }
 
-    public RepositorioCSV<Pagamento> getPagamentos() {
+    public Repositorio<Pagamento> getPagamentos() {
         return pagamentos;
     }
 
-    public RepositorioCSV<CupomDesconto> getCupons() {
+    public Repositorio<CupomDesconto> getCupons() {
         return cupons;
     }
 
-    public RepositorioCSV<Cotacao> getCotacoes() {
+    public Repositorio<Cotacao> getCotacoes() {
         return cotacoes;
     }
 
-    public RepositorioCSV<Reserva> getReservas() {
+    public Repositorio<Reserva> getReservas() {
         return reservas;
     }
 
-    public RepositorioCSV<Passageiro> getPassageiros() {
+    public Repositorio<Passageiro> getPassageiros() {
         return passageiros;
     }
 
-    public RepositorioCSV<TransacaoReserva> getTransacoes() {
+    public Repositorio<TransacaoReserva> getTransacoes() {
         return transacoes;
     }
 
-    public RepositorioCSV<Avaliacao> getAvaliacoes() {
+    public Repositorio<Avaliacao> getAvaliacoes() {
         return avaliacoes;
     }
 

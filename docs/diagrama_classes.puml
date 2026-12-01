@@ -100,6 +100,7 @@ class Reserva {
   - LocalDateTime dataLimitePagamento
   + adicionarPassageiro(Passageiro) : void
   + registrarTransacao(String, String) : void
+  + registrarTransacao(String, String, StatusReserva, StatusReserva) : void
   + pagar() : void
   + cancelar() : void
   + reembolsar() : void
@@ -165,19 +166,28 @@ class PagamentoDinheiro {
   + troco() : double
 }
 
-abstract class PoliticaCancelamento {
-  - String nome
+interface PoliticaCancelamento {
   + calcularReembolso(double, int) : double
   + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaReembolsoIntegral {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaReembolsoParcial {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 class PoliticaSemReembolso {
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+  + getNome() : String
 }
 
 class Destino {
@@ -283,6 +293,8 @@ class Cotacao {
   + aprovar() : void
   + recusar() : void
   + converter() : void
+  + transicionarPara(StatusCotacao) : void
+  + podeTransicionarPara(StatusCotacao) : boolean
   + dentroDoOrcamento() : boolean
   + vencida(LocalDate) : boolean
   + diasAtePartida(LocalDate) : int
@@ -321,13 +333,21 @@ package "servicos" {
     + cadastrarCliente(Usuario, Cliente) : Cliente
     + cadastrarAgente(Usuario, Agente) : Agente
     + cadastrarAdministrador(Usuario, Administrador) : Administrador
+    + alterarUsuario(Usuario, int, String, String) : void
+    + excluirUsuario(Usuario, int) : void
     + desativarUsuario(Usuario, int) : void
     + ativarUsuario(Usuario, int) : void
     + cadastrarDestino(Usuario, Destino) : Destino
     + alterarDestino(Usuario, Destino) : void
+    + excluirDestino(Usuario, int) : void
     + cadastrarPacote(Usuario, Pacote) : Pacote
+    + alterarPacote(Usuario, Pacote) : void
+    + excluirPacote(Usuario, int) : void
     + cadastrarViagem(Usuario, Viagem) : Viagem
+    + alterarViagem(Usuario, String, String, double, int, String) : void
+    + excluirViagem(Usuario, String) : void
     + cadastrarCupom(Usuario, CupomDesconto) : CupomDesconto
+    + excluirCupom(Usuario, String) : void
     + solicitarCotacao(Usuario, Cotacao) : Cotacao
     + analisarCotacao(Usuario, String, double) : Cotacao
     + enviarCotacao(Usuario, String) : Cotacao
@@ -351,11 +371,13 @@ package "servicos" {
     + criarReserva(Usuario, Cliente, Viagem, List<Passageiro>, CupomDesconto, Agente, Administrador) : Reserva
     + registrarPagamento(Usuario, Reserva, Pagamento) : Reserva
     + cancelar(Usuario, Reserva) : double
+    + expirarReservasPendentes(Usuario) : int
     + expirarReservasPendentes() : int
     + politicaPara(Reserva) : PoliticaCancelamento
     + reservasDoCliente(Cliente) : List<Reserva>
     + buscarPorCodigo(String) : Reserva
     + validarDocumentos(List<Passageiro>, Viagem) : void
+    + validarDocumentos(List<Passageiro>, Destino, LocalDate) : void
   }
   class RelatorioService {
     + vendasPorViagem(Usuario) : Map<String, Double>    + faturamentoTotal(Usuario) : double
@@ -369,6 +391,24 @@ package "servicos" {
   }}
 
 package "persistencia" {
+  interface Repositorio<T> {
+    + carregar() : void
+    + salvar() : void
+    + todos() : List<T>
+    + adicionar(T) : void
+    + remover(T) : void
+    + limpar() : void
+    + quantidade() : int
+  }
+  class RepositorioCSV<T> {
+    + carregar() : void
+    + salvar() : void
+    + todos() : List<T>
+    + adicionar(T) : void
+    + remover(T) : void
+    + limpar() : void
+    + quantidade() : int
+  }
   class Armazenamento {
     + carregar() : void
     + salvar() : void
@@ -377,13 +417,6 @@ package "persistencia" {
     + escapar(String) : String
     + linha(List<String>) : String
     + separar(String) : List<String>
-  }
-  class RepositorioCSV<T> {
-    + carregar() : void
-    + salvar() : void
-    + todos() : List<T>
-    + adicionar(T) : void
-    + remover(T) : void
   }
 }
 
@@ -396,9 +429,11 @@ Pagamento <|-- PagamentoPix
 Pagamento <|-- PagamentoBoleto
 Pagamento <|-- PagamentoDinheiro
 
-PoliticaCancelamento <|-- PoliticaReembolsoIntegral
-PoliticaCancelamento <|-- PoliticaReembolsoParcial
-PoliticaCancelamento <|-- PoliticaSemReembolso
+PoliticaCancelamento <|.. PoliticaReembolsoIntegral
+PoliticaCancelamento <|.. PoliticaReembolsoParcial
+PoliticaCancelamento <|.. PoliticaSemReembolso
+
+Repositorio <|.. RepositorioCSV
 
 Usuario "0..1" -- "0..*" Viagem : agenteResponsavel
 Viagem "1" --> "1" Destino : destino
@@ -435,6 +470,7 @@ ReservaService ..> Reserva
 ReservaService ..> PoliticaCancelamento
 RelatorioService ..> Avaliacao
 CotacaoService ..> Cotacao
+Armazenamento ..> Repositorio
 Armazenamento ..> RepositorioCSV
 RepositorioCSV ..> CsvUtil
 

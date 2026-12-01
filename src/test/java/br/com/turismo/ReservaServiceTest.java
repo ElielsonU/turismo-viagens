@@ -97,12 +97,15 @@ class ReservaServiceTest {
     @Test
     @DisplayName("Viagem fora de vendas nao aceita reserva")
     void reservaExigeViagemEmVendas() {
-        viagem.setEstado(EstadoViagem.RASCUNHO);
+        Viagem rascunho = new Viagem("V-002", "Nordeste", viagem.getDestino(), viagem.getPacote(),
+                LocalDate.now().plusDays(60), LocalDate.now().plusDays(65),
+                1000, 10, EstadoViagem.RASCUNHO, 2, "Teste");
+        armazenamento.getViagens().adicionar(rascunho);
         List<Passageiro> passageiros = List.of(
                 passageiro("Ana", LocalDate.of(1990, 1, 1), LocalDate.now().plusYears(5), null));
 
         assertThrows(RegraNegocioException.class,
-                () -> reservaService.criarReserva(cliente, cliente, viagem, passageiros, null, agente, null));
+                () -> reservaService.criarReserva(cliente, cliente, rascunho, passageiros, null, agente, null));
     }
 
     @Test
@@ -216,6 +219,39 @@ class ReservaServiceTest {
         assertFalse(agente.podeExecutar(Acao.GERIR_USUARIOS));
         assertTrue(admin.podeExecutar(Acao.GERIR_USUARIOS));
         assertTrue(admin.podeExecutar(Acao.ADMINISTRAR_SISTEMA));
+    }
+
+    @Test
+    @DisplayName("Cliente so movimenta as proprias reservas")
+    void clienteNaoMovimentaReservaDeOutro() {
+        Cliente outro = new Cliente(4, "Diego", "diego@turismo.com", HashUtil.gerarHash("123"), true,
+                "444", "777", TipoDocumento.CPF, "444", LocalDate.of(1985, 1, 1), 4);
+        List<Passageiro> passageiros = List.of(
+                passageiro("Ana", LocalDate.of(1990, 1, 1), LocalDate.now().plusYears(5), null));
+
+        Reserva reserva = reservaService.criarReserva(agente, cliente, viagem, passageiros, null, agente, null);
+
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> reservaService.criarReserva(outro, cliente, viagem, passageiros, null, agente, null));
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> reservaService.cancelar(outro, reserva));
+        assertEquals(StatusReserva.PENDENTE_PAGAMENTO, reserva.getStatus());
+        assertEquals(1, viagem.getVagasOcupadas());
+    }
+
+    @Test
+    @DisplayName("Rotina de expiracao libera vagas de reservas vencidas")
+    void expiracaoLiberaVaga() {
+        viagem.reservarVaga(1);
+        Reserva vencida = new Reserva("R-VENCIDA", cliente, viagem, 1, 1000, 1000, 0,
+                StatusReserva.PENDENTE_PAGAMENTO,
+                java.time.LocalDateTime.now().minusDays(5),
+                java.time.LocalDateTime.now().minusDays(1));
+        armazenamento.getReservas().adicionar(vencida);
+
+        assertEquals(1, reservaService.expirarReservasPendentes());
+        assertEquals(StatusReserva.EXPIRADA, vencida.getStatus());
+        assertEquals(0, viagem.getVagasOcupadas());
     }
 
     @Test

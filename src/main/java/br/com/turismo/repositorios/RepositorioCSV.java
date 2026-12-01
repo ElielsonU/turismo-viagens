@@ -2,6 +2,7 @@ package br.com.turismo.repositorios;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -12,7 +13,7 @@ import java.util.function.Function;
 import br.com.turismo.excecoes.PersistenciaException;
 import br.com.turismo.persistencia.CsvUtil;
 
-public class RepositorioCSV<T> {
+public class RepositorioCSV<T> implements Repositorio<T> {
 
     private final Path arquivo;
     private final Function<T, List<String>> serializador;
@@ -27,6 +28,7 @@ public class RepositorioCSV<T> {
         this.desserializador = desserializador;
     }
 
+    @Override
     public void carregar() {
         registros.clear();
         if (!Files.exists(arquivo)) {
@@ -46,6 +48,7 @@ public class RepositorioCSV<T> {
         }
     }
 
+    @Override
     public void salvar() {
         try {
             Path temporario = arquivo.resolveSibling(arquivo.getFileName() + ".tmp");
@@ -58,28 +61,38 @@ public class RepositorioCSV<T> {
                 Files.copy(arquivo, arquivo.resolveSibling(arquivo.getFileName() + ".bak"),
                         StandardCopyOption.REPLACE_EXISTING);
             }
-            Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
             throw new PersistenciaException("Falha ao gravar " + arquivo.getFileName(), e);
         }
     }
 
+    @Override
     public List<T> todos() {
         return new ArrayList<>(registros);
     }
 
+    @Override
     public void adicionar(T registro) {
         registros.add(registro);
     }
 
+    @Override
     public void remover(T registro) {
         registros.remove(registro);
     }
 
+    @Override
     public void limpar() {
         registros.clear();
     }
 
+    @Override
     public int quantidade() {
         return registros.size();
     }
