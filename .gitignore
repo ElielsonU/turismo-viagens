@@ -1,0 +1,18 @@
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Dados gerados em runtime
+dados/*.csv
+dados/*.csv.bak
+dados/*.tmp
+!dados/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
