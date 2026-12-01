@@ -78,15 +78,38 @@ Criadas automaticamente na primeira execução, com dados de exemplo em `dados/`
 
 ## Diagrama de Classes (UML)
 
-![Diagrama de Classes](docs/diagrama_classes.png)
+### Visão geral do domínio (diagrama avaliado)
 
-O código-fonte do diagrama está versionado em [`docs/diagrama_classes.puml`](docs/diagrama_classes.puml) e pode ser regerado com PlantUML:
+[![Diagrama de Classes do Dominio](docs/diagrama_dominio.png)](docs/diagrama_dominio.png)
+
+*Clique na imagem para abrir em tamanho real.*
+
+Contém as **25 classes de domínio**, os **8 enums**, todas as **relações de herança, composição e associação** e as **multiplicidades** relevantes.
+
+### Diagrama completo (domínio + serviços + persistência)
+
+[![Diagrama de Classes Completo](docs/diagrama_classes.png)](docs/diagrama_classes.png)
+
+*Clique na imagem para abrir em tamanho real.*
+
+Além do domínio, mostra as **6 classes de serviço**, a camada de **persistência CSV**, o **repositório genérico** e as dependências entre as camadas.
+
+### Código-fonte dos diagramas
+
+| Arquivo | Conteúdo |
+|---|---|
+| [`docs/diagrama_dominio.puml`](docs/diagrama_dominio.puml) | Diagrama do domínio (25 classes + 8 enums) |
+| [`docs/diagrama_classes.puml`](docs/diagrama_classes.puml) | Diagrama completo (domínio + serviços + persistência) |
+
+Para regerar os PNGs:
 
 ```bash
-java -jar plantuml.jar -tpng docs/diagrama_classes.puml
+cd docs
+curl -sSL -o plantuml.jar https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/1.2024.7/plantuml-1.2024.7.jar
+./gerar-diagrama.sh
 ```
 
-O diagrama cobre **todas as classes** do sistema (25 classes de domínio, 8 enums, 6 serviços, persistência e console), **todas as relações** (heranças, composições, associações e dependências) e **as multiplicidades** relevantes.
+> Requer o [Graphviz](https://graphviz.org/download/) instalado (`dot` no PATH). O script usa o layout ELK, que distribui as classes de forma compacta e legível.
 
 ---
 

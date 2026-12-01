@@ -1,0 +1,409 @@
+@startuml diagrama_dominio
+title TurismoViagens - Diagrama de Classes do Dominio
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam maxImageSize 10000
+skinparam packageStyle rectangle
+skinparam {
+  BackgroundColor White
+  ArrowColor #444444
+  ClassBorderColor #333333
+  ClassBackgroundColor #F7F7F7
+  ClassFontSize 13
+  ClassAttributeFontSize 11
+}
+
+package "Heranca" {
+
+abstract class Usuario {
+  - int id
+  - String nome
+  - String email
+  - String senha
+  - boolean ativo
+  + autenticar(String) : void
+  + podeExecutar(Acao) : boolean
+  + perfil() : Perfil
+  + permissoes() : Set<Acao>
+  + alterarSenha(String) : void
+  + ativar() : void
+  + desativar() : void
+}
+
+class Cliente {
+  - String cpf
+  - String telefone
+  - TipoDocumento documentoTipo
+  - String documentoNumero
+  - LocalDate dataNascimento
+  - int limiteReservas
+  + ehMenorDeIdade() : boolean
+  + podeReservar(int) : boolean
+  + idade() : int
+}
+
+class Agente {
+  - String matricula
+  - double percentualComissao
+  - LocalDate dataAdmissao
+  - double limiteVenda
+  + comissaoDe(double) : double
+  + podeVender(double) : boolean
+}
+
+class Administrador {
+  - String codigoInterno
+  - int nivelAcesso
+  + podeAprovarVendaAcimaDe(double, double) : boolean
+  + podeGerenciarUsuarios() : boolean
+}
+
+abstract class Pagamento {
+  - int id
+  - double valor
+  - StatusPagamento status
+  - LocalDateTime dataPagamento
+  - String observacao
+  + processar() : void
+  + forma() : String
+  + taxa() : double
+  + descricao() : String
+  + aprovado() : boolean
+  + recusar(String) : void
+  + marcarExpirado(String) : void
+  + reembolsar() : void
+}
+
+class PagamentoCartao {
+  - String bandeira
+  - String numeroMascarado
+  - int parcelas
+  - double jurosPorParcela
+}
+
+class PagamentoPix {
+  - String chave
+  - LocalDateTime geradoEm
+  - int validadeMinutos
+  + expirado(LocalDateTime) : boolean
+}
+
+class PagamentoBoleto {
+  - String linhaDigitavel
+  - LocalDate vencimento
+  - double jurosDiario
+  + vencido(LocalDate) : boolean
+}
+
+class PagamentoDinheiro {
+  - double valorRecebido
+  - int parcelas
+  + troco() : double
+}
+
+abstract class PoliticaCancelamento {
+  - String nome
+  + calcularReembolso(double, int) : double
+  + descricao() : String
+}
+
+class PoliticaReembolsoIntegral {
+}
+
+class PoliticaReembolsoParcial {
+}
+
+class PoliticaSemReembolso {
+}
+
+}
+
+package "Entidades" {
+
+class Viagem {
+  - String codigo
+  - String titulo
+  - LocalDate dataPartida
+  - LocalDate dataRetorno
+  - double precoBase
+  - int capacidade
+  - int vagasOcupadas
+  - EstadoViagem estado
+  - Integer agenteResponsavelId
+  - String observacoes
+  + abrir() : void
+  + disponibilizarVendas() : void
+  + confirmar() : void
+  + iniciar() : void
+  + concluir() : void
+  + cancelar() : void
+  + transicionarPara(EstadoViagem) : void
+  + podeTransicionarPara(EstadoViagem) : boolean
+  + estaVendendo() : boolean
+  + vagasDisponiveis() : int
+  + reservarVaga(int) : void {synchronized}
+  + liberarVaga(int) : void {synchronized}
+  + calcularPreco(int, CupomDesconto) : double
+  + diasAtePartida(LocalDate) : int
+  + reagendar(LocalDate, LocalDate) : void
+}
+
+class Reserva {
+  - String codigo
+  - int quantidade
+  - double valorUnitario
+  - double valorTotal
+  - double desconto
+  - StatusReserva status
+  - LocalDateTime dataCriacao
+  - LocalDateTime dataLimitePagamento
+  + adicionarPassageiro(Passageiro) : void
+  + registrarTransacao(String, String) : void
+  + pagar() : void
+  + cancelar() : void
+  + reembolsar() : void
+  + expirar() : void
+  + transicionarPara(StatusReserva) : void
+  + podeTransicionarPara(StatusReserva) : boolean
+  + expirada(LocalDateTime) : boolean
+  + registrarPagamento(Pagamento) : void
+  + valorReembolso(PoliticaCancelamento, LocalDate) : double
+}
+
+class Passageiro {
+  - String nome
+  - String documento
+  - LocalDate dataNascimento
+  - LocalDate validadeDocumento
+  - String responsavel
+  + ehMenorDeIdade() : boolean
+  + documentoValidoAte(LocalDate) : boolean
+  + temResponsavel() : boolean
+}
+
+class Destino {
+  - int id
+  - String nome
+  - String pais
+  - String estado
+  - boolean internacional
+  - boolean exigirVisto
+  - boolean alertaSeguranca
+  - String descricao
+  + documentosExigidos() : List<TipoDocumento>
+  + aceitaDocumento(TipoDocumento) : boolean
+  + rotulo() : String
+}
+
+class Pacote {
+  - int id
+  - String nome
+  - String descricao
+  - double precoBase
+  - int dias
+  - boolean seguroViagem
+  + adicionar(Voo) : void
+  + adicionar(Hospedagem) : void
+  + adicionar(Atividade) : void
+  + custoComponentes() : double
+  + margem() : double
+  + temVoo() : boolean
+}
+
+class Voo {
+  - int id
+  - String companhia
+  - String numeroVoo
+  - String origem
+  - String destinoAeroporto
+  - LocalDateTime saida
+  - LocalDateTime chegada
+  - String classe
+  - double preco
+  + duracaoMinutos() : long
+  + chegaAntesDe(LocalDateTime) : boolean
+}
+
+class Hospedagem {
+  - int id
+  - String hotel
+  - String categoria
+  - String tipoQuarto
+  - int diarias
+  - boolean cafeDaManha
+  - double precoDiaria
+  + custoTotal(int) : double
+}
+
+class Atividade {
+  - int id
+  - String nome
+  - String descricao
+  - int dia
+  - LocalTime horario
+  - int duracaoHoras
+  - String local
+  - double preco
+  + custoPorPessoa() : double
+  + termino() : LocalTime
+}
+
+class CupomDesconto {
+  - String codigo
+  - TipoDesconto tipo
+  - double valor
+  - double valorMinimo
+  - LocalDate validoDe
+  - LocalDate validoAte
+  - boolean ativo
+  - int maxPassageiros
+  + validar(LocalDate, double, int) : void
+  + calcularDesconto(double) : double
+}
+
+class Avaliacao {
+  - int id
+  - int nota
+  - String comentario
+  - LocalDate data
+  + validar() : void
+}
+
+class Cotacao {
+  - String codigo
+  - LocalDate dataPartida
+  - LocalDate dataRetorno
+  - int pessoas
+  - double orcamentoMaximo
+  - double valorEstimado
+  - StatusCotacao status
+  - LocalDate validade
+  - String observacoes
+  + iniciarAnalise() : void
+  + enviarAoCliente() : void
+  + aprovar() : void
+  + recusar() : void
+  + converter() : void
+  + dentroDoOrcamento() : boolean
+  + vencida(LocalDate) : boolean
+  + diasAtePartida(LocalDate) : int
+}
+
+class TransacaoReserva {
+  - int id
+  - String codigoReserva
+  - String descricao
+  - String estadoAnterior
+  - String estadoAtual
+  - LocalDateTime dataHora
+  - String responsavel
+}
+
+}
+
+package "Enums" {
+  enum Perfil {
+    ADMINISTRADOR
+    AGENTE
+    CLIENTE
+  }
+  enum Acao {
+    GERIR_USUARIOS
+    GERIR_VIAGENS
+    CRIAR_RESERVA
+    REGISTRAR_PAGAMENTO
+    CANCELAR_RESERVA
+    AVALIAR_VIAGEM
+    VER_RELATORIOS
+  }
+  enum EstadoViagem {
+    RASCUNHO
+    ABERTA
+    EM_VENDAS
+    CONFIRMADA
+    EM_ANDAMENTO
+    CONCLUIDA
+    CANCELADA
+  }
+  enum StatusReserva {
+    PENDENTE_PAGAMENTO
+    PAGA
+    CANCELADA
+    REEMBOLSADA
+    EXPIRADA
+  }
+  enum StatusPagamento {
+    PENDENTE
+    APROVADO
+    RECUSADO
+    EXPIRADO
+    REEMBOLSADO
+  }
+  enum StatusCotacao {
+    SOLICITADA
+    EM_ANALISE
+    ENVIADA
+    APROVADA
+    RECUSADA
+    CONVERTIDA
+  }
+  enum TipoDesconto {
+    PERCENTUAL
+    VALOR_FIXO
+  }
+  enum TipoDocumento {
+    CPF
+    RG
+    PASSAPORTE
+    OUTRO
+  }
+}
+
+Usuario <|-- Cliente
+Usuario <|-- Agente
+Usuario <|-- Administrador
+
+Pagamento <|-- PagamentoCartao
+Pagamento <|-- PagamentoPix
+Pagamento <|-- PagamentoBoleto
+Pagamento <|-- PagamentoDinheiro
+
+PoliticaCancelamento <|-- PoliticaReembolsoIntegral
+PoliticaCancelamento <|-- PoliticaReembolsoParcial
+PoliticaCancelamento <|-- PoliticaSemReembolso
+
+Viagem "1" --> "1" Destino : destino
+Viagem "1" --> "1" Pacote : pacote
+Viagem "0..*" --> "0..1" Usuario : agente responsavel
+Viagem "1" *-- "0..*" Reserva
+
+Reserva "1" --> "1" Cliente : cliente
+Reserva "1" --> "0..1" Pagamento : pagamento
+Reserva "1" --> "0..1" CupomDesconto : cupom aplicado
+Reserva "1" *-- "1..*" Passageiro
+Reserva "1" *-- "0..*" TransacaoReserva
+
+Pacote "1" *-- "0..*" Voo
+Pacote "1" *-- "0..*" Hospedagem
+Pacote "1" *-- "0..*" Atividade
+
+Cotacao "1" --> "1" Cliente : cliente
+Cotacao "1" --> "1" Destino : destino
+
+Avaliacao "1" --> "1" Cliente : cliente
+Avaliacao "1" --> "1" Viagem : viagem
+
+Usuario ..> Perfil
+Usuario ..> Acao
+Viagem ..> EstadoViagem
+Reserva ..> StatusReserva
+Pagamento ..> StatusPagamento
+Cotacao ..> StatusCotacao
+CupomDesconto ..> TipoDesconto
+Cliente ..> TipoDocumento
+
+@enduml
